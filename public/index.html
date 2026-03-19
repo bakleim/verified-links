@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bitly Verified Links</title>
+  <script src="https://unpkg.com/tweetnacl@1.0.3/nacl-fast.min.js"></script>
+  <script src="https://unpkg.com/tweetnacl-util@0.15.1/nacl-util.min.js"></script>
+  <style>
+    :root {
+      --orange: #EE6123;
+      --orange-light: #FFF3ED;
+      --green: #0B8043;
+      --green-light: #E6F4EA;
+      --red: #C5221F;
+      --red-light: #FCE8E6;
+      --gray-50: #F8F9FA;
+      --gray-100: #F1F3F4;
+      --gray-200: #E8EAED;
+      --gray-500: #80868B;
+      --gray-700: #5F6368;
+      --gray-900: #202124;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono: 'SF Mono', 'Fira Code', 'Fira Mono', 'Courier New', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      color: var(--gray-900);
+      background: var(--gray-50);
+      line-height: 1.6;
+    }
+
+    /* ─── Header ──────────────────────────────────── */
+    header {
+      background: white;
+      border-bottom: 1px solid var(--gray-200);
+      padding: 20px 0;
+    }
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .logo {
+      width: 32px; height: 32px;
+      background: var(--orange);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: 700; font-size: 16px;
+    }
+    .header-title { font-size: 20px; font-weight: 600; }
+    .header-tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      background: var(--orange-light);
+      color: var(--orange);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* ─── Hero ────────────────────────────────────── */
+    .hero {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 48px 24px 16px;
+    }
+    .hero h1 {
+      font-size: 36px;
+      line-height: 1.2;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .hero h1 span { color: var(--orange); }
+    .hero p {
+      font-size: 17px;
+      color: var(--gray-700);
+      max-width: 640px;
+      margin-bottom: 16px;
+    }
+
+    /* ─── Context bar ─────────────────────────────── */
+    .context-bar {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px 32px;
+    }
+    .context-card {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 20px 24px;
+      display: flex;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .context-item {
+      flex: 1;
+      min-width: 200px;
+    }
+    .context-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--gray-500);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .context-value {
+      font-size: 14px;
+      color: var(--gray-900);
+    }
+
+    /* ─── Steps ───────────────────────────────────── */
+    .steps {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .step {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: box-shadow 0.2s;
+    }
+    .step.active {
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 20px 24px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .step-number {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--gray-100);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px; color: var(--gray-700);
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .step.active .step-number {
+      background: var(--orange);
+      color: white;
+    }
+    .step.done .step-number {
+      background: var(--green);
+      color: white;
+    }
+    .step-title { font-size: 18px; font-weight: 600; flex: 1; }
+    .step-subtitle {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+    .step-chevron {
+      color: var(--gray-500);
+      font-size: 18px;
+      transition: transform 0.2s;
+    }
+    .step.active .step-chevron { transform: rotate(90deg); }
+
+    .step-body {
+      display: none;
+      padding: 0 24px 24px;
+    }
+    .step.active .step-body { display: block; }
+
+    .step-desc {
+      color: var(--gray-700);
+      font-size: 15px;
+      margin-bottom: 20px;
+      max-width: 600px;
+    }
+
+    /* ─── Forms ───────────────────────────────────── */
+    .form-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: stretch;
+    }
+    .form-row input, .form-row select {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: var(--font);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-row input:focus, .form-row select:focus {
+      border-color: var(--orange);
+    }
+
+    .btn {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--orange);
+      color: white;
+    }
+    .btn-primary:hover { background: #D4551E; }
+    .btn-danger {
+      background: var(--red-light);
+      color: var(--red);
+    }
+    .btn-danger:hover { background: #F4C7C3; }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ─── Result cards ────────────────────────────── */
+    .result {
+      margin-top: 20px;
+      border-radius: 8px;
+      padding: 20px;
+      font-size: 14px;
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .result.show { display: block; }
+    .result-success {
+      background: var(--green-light);
+      border: 1px solid #A8DAB5;
+    }
+    .result-error {
+      background: var(--red-light);
+      border: 1px solid #F4C7C3;
+    }
+    .result h3 {
+      font-size: 15px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .result-success h3 { color: var(--green); }
+    .result-error h3 { color: var(--red); }
+
+    .result-field {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .result-label {
+      color: var(--gray-500);
+      min-width: 100px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+    .result-value {
+      font-family: var(--mono);
+      font-size: 13px;
+      word-break: break-all;
+    }
+
+    /* ─── Signature block ─────────────────────────── */
+    .sig-block {
+      background: var(--gray-900);
+      color: #A8DAB5;
+      padding: 16px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.6;
+      margin-top: 12px;
+      word-break: break-all;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    .sig-block .sig-label {
+      color: var(--gray-500);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+    .sig-block .sig-value { color: #81C995; }
+    .sig-block .sig-fail { color: #F28B82; }
+
+    /* ─── Verify visual ──────────────────────────── */
+    .verify-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 16px;
+      margin-bottom: 16px;
+    }
+    .verify-badge.valid {
+      background: var(--green-light);
+      color: var(--green);
+      border: 2px solid var(--green);
+    }
+    .verify-badge.invalid {
+      background: var(--red-light);
+      color: var(--red);
+      border: 2px solid var(--red);
+    }
+
+    /* ─── Tamper section ──────────────────────────── */
+    .tamper-section {
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--gray-200);
+    }
+    .tamper-section h4 {
+      font-size: 15px;
+      color: var(--gray-700);
+      margin-bottom: 4px;
+    }
+    .tamper-section > p {
+      color: var(--gray-500);
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+
+    /* ─── Flow diagram ───────────────────────────── */
+    .flow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 16px 0 20px;
+      font-size: 13px;
+      color: var(--gray-500);
+      flex-wrap: wrap;
+    }
+    .flow-node {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 500;
+      color: var(--gray-900);
+      font-size: 13px;
+    }
+    .flow-arrow { color: var(--orange); font-weight: 600; }
+
+    /* ─── How it works (under verify) ─────────────── */
+    .how-it-works {
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--gray-200);
+    }
+    .how-it-works h4 {
+      font-size: 15px;
+      color: var(--gray-700);
+      margin-bottom: 12px;
+    }
+    .how-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .how-card {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .how-card h5 {
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .how-card p {
+      font-size: 13px;
+      color: var(--gray-700);
+    }
+
+    @media (max-width: 640px) {
+      .hero h1 { font-size: 28px; }
+      .form-row { flex-direction: column; }
+      .result-field { flex-direction: column; gap: 2px; }
+      .result-label { min-width: auto; }
+      .how-grid { grid-template-columns: 1fr; }
+      .context-card { flex-direction: column; gap: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">B</div>
+    <div class="header-title">Verified Links</div>
+    <div class="header-tag">Prototype</div>
+  </div>
+</header>
+
+<div class="hero">
+  <h1>Every link, <span>provably authentic</span></h1>
+  <p>As AI agents create and distribute content on behalf of brands, recipients have no way to verify authenticity. Bitly becomes the credentialing authority &mdash; every link generated by a brand's authorized agent is cryptographically signed at creation and verifiable in real time.</p>
+</div>
+
+<div class="context-bar">
+  <div class="context-card">
+    <div class="context-item">
+      <div class="context-label">Problem</div>
+      <div class="context-value">A link that <em>looks</em> like it came from Nike vs. one that <em>provably</em> did</div>
+    </div>
+    <div class="context-item">
+      <div class="context-label">Cryptography</div>
+      <div class="context-value">Ed25519 digital signatures (same algorithm used by SSH, Signal, Solana)</div>
+    </div>
+    <div class="context-item">
+      <div class="context-label">Pilot target</div>
+      <div class="context-value">Financial services &amp; healthcare enterprises facing phishing pressure</div>
+    </div>
+  </div>
+</div>
+
+<div class="steps">
+
+  <!-- Step 1: Register Brand -->
+  <div class="step active" id="step1">
+    <div class="step-header" onclick="toggleStep(1)">
+      <div class="step-number">1</div>
+      <div style="flex:1">
+        <div class="step-title">Register a Brand</div>
+        <div class="step-subtitle">Brand registers with Bitly and receives a signing key</div>
+      </div>
+      <div class="step-chevron">&#x203A;</div>
+    </div>
+    <div class="step-body">
+      <p class="step-desc">
+        When a brand onboards, Bitly generates an Ed25519 key pair. The public key is stored in Bitly's registry (publicly queryable). The secret key is returned to the brand &mdash; this is what their agents use to sign links.
+      </p>
+      <div class="flow">
+        <div class="flow-node">Brand</div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">POST /brands/register</div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">Key pair generated</div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">Public key stored, secret returned</div>
+      </div>
+      <div class="form-row">
+        <input type="text" id="brandName" placeholder="Brand name" value="Meridian Financial">
+        <input type="text" id="brandDomain" placeholder="Domain" value="meridianfinancial.com">
+        <button class="btn btn-primary" onclick="registerBrand()">Register Brand</button>
+      </div>
+      <div class="result" id="registerResult"></div>
+    </div>
+  </div>
+
+  <!-- Step 2: Create Signed Link -->
+  <div class="step" id="step2">
+    <div class="step-header" onclick="toggleStep(2)">
+      <div class="step-number">2</div>
+      <div style="flex:1">
+        <div class="step-title">Create a Signed Link</div>
+        <div class="step-subtitle">Agent generates a link &mdash; it's signed with the brand's key</div>
+      </div>
+      <div class="step-chevron">&#x203A;</div>
+    </div>
+    <div class="step-body">
+      <p class="step-desc">
+        When an AI agent creates a link on behalf of a brand, the link metadata (URL, brand identity, timestamp) is signed with the brand's secret key. The signature travels with the link in Bitly's registry.
+      </p>
+      <div class="flow">
+        <div class="flow-node">AI Agent</div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">POST /links/create</div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">Payload signed with brand key</div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">bit.ly/xxxxx + signature</div>
+      </div>
+      <div class="form-row">
+        <input type="text" id="linkUrl" placeholder="Destination URL" value="https://meridianfinancial.com/q1-earnings-report">
+        <input type="text" id="linkTitle" placeholder="Title (optional)" value="Q1 2026 Earnings Report">
+        <button class="btn btn-primary" id="createLinkBtn" onclick="createLink()" disabled>Create Signed Link</button>
+      </div>
+      <div class="result" id="linkResult"></div>
+    </div>
+  </div>
+
+  <!-- Step 3: Verify -->
+  <div class="step" id="step3">
+    <div class="step-header" onclick="toggleStep(3)">
+      <div class="step-number">3</div>
+      <div style="flex:1">
+        <div class="step-title">Verify Authenticity</div>
+        <div class="step-subtitle">Anyone can check if a link is genuine &mdash; in real time</div>
+      </div>
+      <div class="step-chevron">&#x203A;</div>
+    </div>
+    <div class="step-body">
+      <p class="step-desc">
+        A public endpoint lets any recipient &mdash; human or machine &mdash; verify that a link was created by an authorized agent. The signature is checked against the brand's registered public key.
+      </p>
+      <div class="flow">
+        <div class="flow-node">Recipient</div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">GET /verify/{id}</div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">Signature &times; Public Key</div>
+        <div class="flow-arrow">&rarr;</div>
+        <div class="flow-node">Authentic or Tampered</div>
+      </div>
+      <div class="form-row">
+        <select id="verifySelect"><option value="">Select a link to verify...</option></select>
+        <button class="btn btn-primary" id="verifyBtn" onclick="verifyLink()" disabled>Verify</button>
+      </div>
+      <div class="result" id="verifyResult"></div>
+
+      <div class="tamper-section">
+        <h4>What if the destination was swapped?</h4>
+        <p>Simulate a phishing attack: an attacker intercepts the link and swaps the destination URL. The cryptographic signature won't match.</p>
+        <div class="form-row">
+          <input type="text" id="tamperedUrl" placeholder="Fake URL" value="https://meridian-financial-secure.phishing.com/login">
+          <button class="btn btn-danger" id="tamperBtn" onclick="verifyTampered()" disabled>Verify Tampered Link</button>
+        </div>
+        <div class="result" id="tamperResult"></div>
+      </div>
+
+      <div class="how-it-works">
+        <h4>Why this matters</h4>
+        <div class="how-grid">
+          <div class="how-card">
+            <h5>For brands</h5>
+            <p>Every link distributed by their AI agents is provably theirs. Phishing links impersonating them are instantly distinguishable.</p>
+          </div>
+          <div class="how-card">
+            <h5>For recipients</h5>
+            <p>Before clicking a link from "your bank," you (or your email client, or your AI agent) can verify it's genuine in milliseconds.</p>
+          </div>
+          <div class="how-card">
+            <h5>For Bitly</h5>
+            <p>Bitly already sits in the trust chain between brands and audiences. This makes that position explicit and defensible.</p>
+          </div>
+          <div class="how-card">
+            <h5>For the ecosystem</h5>
+            <p>As agents talk to agents, machine-readable authenticity becomes table stakes. This is the infrastructure for that.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ─── Client-side registry (simulates Bitly backend) ──────────────────
+  const registry = {
+    brands: new Map(),
+    links: new Map(),
+  };
+
+  let state = {
+    brandId: null,
+    lastLinkId: null,
+  };
+
+  // ─── Crypto helpers using tweetnacl ──────────────────────────────────
+  function generateKeyPair() {
+    const kp = nacl.sign.keyPair();
+    return {
+      publicKey: nacl.util.encodeBase64(kp.publicKey),
+      secretKey: nacl.util.encodeBase64(kp.secretKey),
+    };
+  }
+
+  function signPayload(payload, secretKeyBase64) {
+    const message = nacl.util.decodeUTF8(JSON.stringify(payload));
+    const secretKey = nacl.util.decodeBase64(secretKeyBase64);
+    const signature = nacl.sign.detached(message, secretKey);
+    return nacl.util.encodeBase64(signature);
+  }
+
+  function verifySignature(payload, signatureBase64, publicKeyBase64) {
+    const message = nacl.util.decodeUTF8(JSON.stringify(payload));
+    const signature = nacl.util.decodeBase64(signatureBase64);
+    const publicKey = nacl.util.decodeBase64(publicKeyBase64);
+    return nacl.sign.detached.verify(message, signature, publicKey);
+  }
+
+  function shortId() {
+    return Math.random().toString(36).substring(2, 10);
+  }
+
+  // ─── UI helpers ──────────────────────────────────────────────────────
+  function toggleStep(n) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step' + n).classList.add('active');
+  }
+
+  function activateStep(n) {
+    for (let i = 1; i < n; i++) {
+      document.getElementById('step' + i).classList.add('done');
+    }
+    toggleStep(n);
+  }
+
+  // ─── Step 1: Register Brand ──────────────────────────────────────────
+  function registerBrand() {
+    const name = document.getElementById('brandName').value.trim();
+    const domain = document.getElementById('brandDomain').value.trim();
+    if (!name || !domain) return;
+
+    const brandId = shortId();
+    const keyPair = generateKeyPair();
+
+    registry.brands.set(brandId, {
+      name,
+      domain,
+      publicKey: keyPair.publicKey,
+      secretKey: keyPair.secretKey,
+      registeredAt: new Date().toISOString(),
+    });
+
+    state.brandId = brandId;
+
+    const el = document.getElementById('registerResult');
+    el.className = 'result result-success show';
+    el.innerHTML = `
+      <h3>&#10003; Brand Registered</h3>
+      <div class="result-field">
+        <div class="result-label">Brand ID</div>
+        <div class="result-value">${brandId}</div>
+      </div>
+      <div class="result-field">
+        <div class="result-label">Name</div>
+        <div class="result-value">${name}</div>
+      </div>
+      <div class="result-field">
+        <div class="result-label">Domain</div>
+        <div class="result-value">${domain}</div>
+      </div>
+      <div class="sig-block">
+        <div class="sig-label">Public Key (stored in Bitly registry &mdash; anyone can query this)</div>
+        <div class="sig-value">${keyPair.publicKey}</div>
+      </div>
+      <div class="sig-block" style="margin-top:8px">
+        <div class="sig-label">Secret Key (returned to brand once &mdash; used by their agents to sign)</div>
+        <div class="sig-value">${keyPair.secretKey.slice(0, 44)}...</div>
+      </div>
+    `;
+
+    document.getElementById('createLinkBtn').disabled = false;
+    setTimeout(() => activateStep(2), 500);
+  }
+
+  // ─── Step 2: Create Signed Link ──────────────────────────────────────
+  function createLink() {
+    const url = document.getElementById('linkUrl').value.trim();
+    const title = document.getElementById('linkTitle').value.trim();
+    if (!url || !state.brandId) return;
+
+    const brand = registry.brands.get(state.brandId);
+    const linkId = shortId();
+    const shortUrl = `bit.ly/${linkId}`;
+    const createdAt = new Date().toISOString();
+
+    const payload = {
+      linkId,
+      brandId: state.brandId,
+      brandName: brand.name,
+      brandDomain: brand.domain,
+      url,
+      shortUrl,
+      createdAt,
+    };
+
+    const signature = signPayload(payload, brand.secretKey);
+
+    registry.links.set(linkId, {
+      brandId: state.brandId,
+      url,
+      title: title || url,
+      shortUrl,
+      signature,
+      payload,
+      createdAt,
+    });
+
+    state.lastLinkId = linkId;
+
+    const el = document.getElementById('linkResult');
+    el.className = 'result result-success show';
+    el.innerHTML = `
+      <h3>&#10003; Signed Link Created</h3>
+      <div class="result-field">
+        <div class="result-label">Short URL</div>
+        <div class="result-value">${shortUrl}</div>
+      </div>
+      <div class="result-field">
+        <div class="result-label">Link ID</div>
+        <div class="result-value">${linkId}</div>
+      </div>
+      <div class="result-field">
+        <div class="result-label">Destination</div>
+        <div class="result-value">${url}</div>
+      </div>
+      <div class="sig-block">
+        <div class="sig-label">Signed Payload (canonical fields that were signed)</div>
+        <div class="sig-value">${JSON.stringify(payload, null, 2)}</div>
+      </div>
+      <div class="sig-block" style="margin-top:8px">
+        <div class="sig-label">Ed25519 Detached Signature (64 bytes, base64-encoded)</div>
+        <div class="sig-value">${signature}</div>
+      </div>
+    `;
+
+    // Update verify dropdown
+    const select = document.getElementById('verifySelect');
+    const opt = document.createElement('option');
+    opt.value = linkId;
+    opt.textContent = `${shortUrl}  \u2192  ${url}`;
+    select.appendChild(opt);
+    select.value = linkId;
+
+    document.getElementById('verifyBtn').disabled = false;
+    document.getElementById('tamperBtn').disabled = false;
+    setTimeout(() => activateStep(3), 500);
+  }
+
+  // ─── Step 3: Verify ──────────────────────────────────────────────────
+  function verifyLink() {
+    const linkId = document.getElementById('verifySelect').value;
+    if (!linkId) return;
+
+    const link = registry.links.get(linkId);
+    if (!link) return;
+
+    const brand = registry.brands.get(link.brandId);
+    if (!brand) return;
+
+    const isValid = verifySignature(link.payload, link.signature, brand.publicKey);
+
+    const el = document.getElementById('verifyResult');
+    el.className = `result ${isValid ? 'result-success' : 'result-error'} show`;
+    el.innerHTML = `
+      <div class="verify-badge ${isValid ? 'valid' : 'invalid'}">
+        <span>${isValid ? '&#x2713;' : '&#x2717;'}</span>
+        ${isValid ? 'Verified Authentic' : 'Verification Failed'}
+      </div>
+      <div class="result-field">
+        <div class="result-label">Brand</div>
+        <div class="result-value">${brand.name} (${brand.domain})</div>
+      </div>
+      <div class="result-field">
+        <div class="result-label">Link</div>
+        <div class="result-value">${link.shortUrl} &rarr; ${link.url}</div>
+      </div>
+      <div class="result-field">
+        <div class="result-label">Created</div>
+        <div class="result-value">${link.createdAt}</div>
+      </div>
+      <div class="sig-block">
+        <div class="sig-label">Signature verified against registered public key</div>
+        <div class="${isValid ? 'sig-value' : 'sig-fail'}">${link.signature}</div>
+      </div>
+      <div class="sig-block" style="margin-top:8px">
+        <div class="sig-label">Brand Public Key (from Bitly registry)</div>
+        <div class="${isValid ? 'sig-value' : 'sig-fail'}">${brand.publicKey}</div>
+      </div>
+    `;
+
+    // Clear tamper result when re-verifying
+    document.getElementById('tamperResult').className = 'result';
+  }
+
+  function verifyTampered() {
+    const linkId = document.getElementById('verifySelect').value;
+    const tamperedUrl = document.getElementById('tamperedUrl').value.trim();
+    if (!linkId || !tamperedUrl) return;
+
+    const link = registry.links.get(linkId);
+    if (!link) return;
+
+    const brand = registry.brands.get(link.brandId);
+    if (!brand) return;
+
+    // Tampered payload: swap the URL
+    const tamperedPayload = { ...link.payload, url: tamperedUrl };
+    const isValid = verifySignature(tamperedPayload, link.signature, brand.publicKey);
+
+    const el = document.getElementById('tamperResult');
+    el.className = `result ${isValid ? 'result-success' : 'result-error'} show`;
+    el.innerHTML = `
+      <div class="verify-badge ${isValid ? 'valid' : 'invalid'}">
+        <span>${isValid ? '&#x2713;' : '&#x2717;'}</span>
+        ${isValid ? 'Signature Valid' : 'Tamper Detected'}
+      </div>
+      <div class="result-field">
+        <div class="result-label">Original URL</div>
+        <div class="result-value" style="color: var(--green)">${link.payload.url}</div>
+      </div>
+      <div class="result-field">
+        <div class="result-label">Tampered URL</div>
+        <div class="result-value" style="color: var(--red)">${tamperedUrl}</div>
+      </div>
+      <div class="sig-block">
+        <div class="sig-label">Why it failed</div>
+        <div class="sig-fail">The Ed25519 signature was computed over the original payload including the real URL. Swapping even a single character produces a completely different message hash, causing the signature check to fail. An attacker cannot forge a valid signature without the brand's secret key.</div>
+      </div>
+    `;
+  }
+</script>
+
+</body>
+</html>

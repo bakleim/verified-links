@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bitly Verified Links — End-User Experience</title>
+  <style>
+    :root {
+      --orange: #EE6123;
+      --orange-light: #FFF3ED;
+      --green: #0B8043;
+      --green-bg: #E6F4EA;
+      --green-border: #34A853;
+      --red: #C5221F;
+      --red-bg: #FCE8E6;
+      --red-border: #EA4335;
+      --blue: #1A73E8;
+      --blue-light: #E8F0FE;
+      --gray-50: #F8F9FA;
+      --gray-100: #F1F3F4;
+      --gray-200: #E8EAED;
+      --gray-300: #DADCE0;
+      --gray-400: #BDC1C6;
+      --gray-500: #80868B;
+      --gray-600: #5F6368;
+      --gray-700: #3C4043;
+      --gray-800: #303134;
+      --gray-900: #202124;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--gray-900);
+      color: white;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* ─── Scene container ─────────────────────────── */
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .scene {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+      padding: 40px;
+    }
+    .scene.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* ─── Scene labels ────────────────────────────── */
+    .scene-label {
+      position: absolute;
+      top: 32px;
+      left: 40px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--gray-500);
+      font-weight: 600;
+    }
+    .scene-label span {
+      color: var(--orange);
+    }
+
+    /* ─── Navigation ──────────────────────────────── */
+    .nav {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 100;
+    }
+    .nav-dots {
+      display: flex;
+      gap: 8px;
+    }
+    .nav-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--gray-700);
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .nav-dot.active {
+      background: var(--orange);
+      width: 24px;
+      border-radius: 4px;
+    }
+    .nav-dot.visited {
+      background: var(--gray-500);
+    }
+    .nav-btn {
+      padding: 8px 20px;
+      border: 1px solid var(--gray-700);
+      border-radius: 6px;
+      background: transparent;
+      color: white;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: all 0.2s;
+    }
+    .nav-btn:hover { background: var(--gray-800); border-color: var(--gray-500); }
+    .nav-btn.primary { background: var(--orange); border-color: var(--orange); }
+    .nav-btn.primary:hover { background: #D4551E; }
+
+    /* ─── Title scenes ────────────────────────────── */
+    .title-text {
+      font-size: 48px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.2;
+      max-width: 700px;
+    }
+    .title-text .accent { color: var(--orange); }
+    .title-sub {
+      font-size: 18px;
+      color: var(--gray-500);
+      margin-top: 16px;
+      text-align: center;
+      max-width: 500px;
+    }
+
+    /* ─── Mock windows ────────────────────────────── */
+    .mock-window {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+      overflow: hidden;
+      width: 100%;
+      max-width: 720px;
+      color: var(--gray-900);
+    }
+    .mock-titlebar {
+      background: var(--gray-100);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+    .mock-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+    }
+    .mock-dot.red { background: #FF5F57; }
+    .mock-dot.yellow { background: #FFBD2E; }
+    .mock-dot.green { background: #28C840; }
+    .mock-titlebar-text {
+      flex: 1;
+      text-align: center;
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    /* ─── Scene caption ───────────────────────────── */
+    .caption {
+      margin-top: 28px;
+      text-align: center;
+      max-width: 520px;
+    }
+    .caption h2 {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .caption p {
+      font-size: 15px;
+      color: var(--gray-400);
+      line-height: 1.5;
+    }
+
+    /* ─── Agent interface (Scene 2) ───────────────── */
+    .agent-body {
+      padding: 24px;
+    }
+    .agent-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+      align-items: flex-start;
+    }
+    .agent-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .agent-avatar.brand {
+      background: #1B365D;
+      color: white;
+      font-weight: 700;
+    }
+    .agent-avatar.ai {
+      background: var(--orange-light);
+      color: var(--orange);
+      font-weight: 700;
+    }
+    .agent-bubble {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--gray-700);
+      max-width: 520px;
+    }
+    .agent-bubble.ai-bubble {
+      background: var(--orange-light);
+      border-color: #FDDCC8;
+    }
+    .agent-bubble code {
+      background: var(--gray-200);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .signing-anim {
+      margin-top: 12px;
+      background: var(--gray-900);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--gray-500);
+      overflow: hidden;
+    }
+    .signing-anim .sig-line {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.4s ease;
+    }
+    .signing-anim .sig-line.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .signing-anim .sig-line .key { color: #81C995; }
+    .signing-anim .sig-line .val { color: #A8DAB5; }
+    .signing-anim .sig-line .sig { color: var(--orange); }
+
+    /* ─── Email mock (Scenes 3-5) ─────────────────── */
+    .email-body {
+      padding: 0;
+    }
+    .email-sidebar {
+      display: flex;
+    }
+    .email-nav {
+      width: 56px;
+      background: var(--gray-50);
+      border-right: 1px solid var(--gray-200);
+      padding: 12px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .email-nav-icon {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--gray-200);
+    }
+    .email-nav-icon.active-icon {
+      background: var(--red-bg);
+    }
+    .email-content {
+      flex: 1;
+      padding: 0;
+    }
+    .email-header-bar {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .email-search {
+      flex: 1;
+      background: var(--gray-100);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 14px;
+      color: var(--gray-600);
+    }
+    .email-list {
+      border-bottom: 1px solid var(--gray-200);
+    }
+    .email-item {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--gray-100);
+      cursor: default;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .email-item.unread {
+      background: var(--blue-light);
+    }
+    .email-item.phishing {
+      background: var(--red-bg);
+    }
+    .email-sender-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: #1B365D;
+      color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .email-sender-avatar.fake {
+      background: #5C3D1E;
+    }
+    .email-preview {
+      flex: 1;
+      min-width: 0;
+    }
+    .email-preview-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+    .email-sender-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray-900);
+    }
+    .email-subject {
+      font-size: 13px;
+      color: var(--gray-700);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .email-time {
+      font-size: 12px;
+      color: var(--gray-500);
+      flex-shrink: 0;
+    }
+
+    /* ─── Verification badge in email ─────────────── */
+    .v-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 3px;
+      vertical-align: middle;
+    }
+    .v-badge.verified {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+    .v-badge.unverified {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    /* ─── Email detail view ───────────────────────── */
+    .email-detail {
+      padding: 24px;
+    }
+    .email-detail-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .email-detail-avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: #1B365D;
+      color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .email-detail-avatar.fake { background: #5C3D1E; }
+    .email-detail-from {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-900);
+    }
+    .email-detail-addr {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+    .email-detail-subject {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--gray-900);
+      margin-bottom: 16px;
+    }
+    .email-detail-body {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--gray-700);
+    }
+    .email-detail-body p {
+      margin-bottom: 12px;
+    }
+
+    /* ─── Link with verification ──────────────────── */
+    .verified-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--green);
+      font-weight: 600;
+      font-size: 14px;
+      margin: 4px 0;
+      position: relative;
+    }
+    .verified-link .shield {
+      font-size: 16px;
+    }
+    .unverified-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--red);
+      font-weight: 600;
+      font-size: 14px;
+      margin: 4px 0;
+    }
+    .unverified-link .shield { font-size: 16px; }
+
+    /* ─── Verification popup ──────────────────────── */
+    .verify-popup {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+      padding: 16px 20px;
+      width: 320px;
+      z-index: 10;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: all 0.3s ease;
+      pointer-events: none;
+    }
+    .verify-popup.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .verify-popup h4 {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .verify-popup h4.valid { color: var(--green); }
+    .verify-popup h4.invalid { color: var(--red); }
+    .verify-popup .vp-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 5px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+    .verify-popup .vp-row:last-child { border-bottom: none; }
+    .verify-popup .vp-label { color: var(--gray-500); }
+    .verify-popup .vp-value { color: var(--gray-900); font-weight: 500; }
+    .verify-popup .vp-check { color: var(--green); }
+    .verify-popup .vp-fail { color: var(--red); }
+    .verify-popup .vp-sig {
+      margin-top: 8px;
+      background: var(--gray-50);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--gray-500);
+      word-break: break-all;
+    }
+
+    /* ─── Warning banner ──────────────────────────── */
+    .warning-banner {
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--red);
+    }
+    .warning-banner .warn-icon { font-size: 18px; flex-shrink: 0; }
+    .warning-banner strong { display: block; margin-bottom: 2px; }
+
+    /* ─── Final scene ─────────────────────────────── */
+    .final-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 20px;
+      max-width: 720px;
+      width: 100%;
+      margin-top: 32px;
+    }
+    .final-card {
+      background: var(--gray-800);
+      border: 1px solid var(--gray-700);
+      border-radius: 10px;
+      padding: 24px;
+    }
+    .final-card h3 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: white;
+    }
+    .final-card p {
+      font-size: 13px;
+      color: var(--gray-400);
+      line-height: 1.5;
+    }
+    .final-card .fc-icon {
+      font-size: 28px;
+      margin-bottom: 12px;
+    }
+
+    /* ─── Animations ──────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(238, 97, 35, 0.3); }
+      50% { box-shadow: 0 0 0 8px rgba(238, 97, 35, 0); }
+    }
+    .anim-fade-up {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    .scene.active .anim-fade-up {
+      animation: fadeUp 0.5s ease forwards;
+    }
+    .anim-d1 { animation-delay: 0.1s !important; }
+    .anim-d2 { animation-delay: 0.3s !important; }
+    .anim-d3 { animation-delay: 0.5s !important; }
+    .anim-d4 { animation-delay: 0.7s !important; }
+    .anim-d5 { animation-delay: 0.9s !important; }
+    .anim-d6 { animation-delay: 1.1s !important; }
+    .anim-d7 { animation-delay: 1.3s !important; }
+    .anim-d8 { animation-delay: 1.5s !important; }
+
+    .typing-cursor::after {
+      content: '|';
+      animation: blink 0.8s infinite;
+      color: var(--orange);
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* ─── Phone mock ──────────────────────────────── */
+    .phone-frame {
+      width: 375px;
+      background: white;
+      border-radius: 36px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+      overflow: hidden;
+      color: var(--gray-900);
+      border: 6px solid var(--gray-800);
+    }
+    .phone-status-bar {
+      background: var(--gray-50);
+      padding: 8px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gray-900);
+    }
+    .phone-status-icons {
+      display: flex;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--gray-600);
+    }
+    .phone-notch {
+      width: 120px;
+      height: 28px;
+      background: var(--gray-900);
+      border-radius: 0 0 16px 16px;
+      margin: 0 auto;
+    }
+
+    /* ─── iMessage mock ──────────────────────────── */
+    .imessage-header {
+      background: var(--gray-100);
+      padding: 8px 16px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+    .imessage-back { color: var(--blue); font-size: 22px; }
+    .imessage-contact {
+      flex: 1;
+      text-align: center;
+    }
+    .imessage-contact-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .imessage-contact-sub {
+      font-size: 11px;
+      color: var(--gray-500);
+    }
+    .imessage-body {
+      padding: 16px;
+      min-height: 320px;
+      background: white;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sms-bubble {
+      max-width: 280px;
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .sms-bubble.incoming {
+      background: var(--gray-100);
+      color: var(--gray-900);
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .sms-bubble .sms-link-card {
+      margin-top: 8px;
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .sms-link-preview {
+      padding: 10px 12px;
+    }
+    .sms-link-domain {
+      font-size: 11px;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .sms-link-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray-900);
+      margin: 2px 0;
+    }
+    .sms-link-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    .sms-link-badge.good { color: var(--green); }
+    .sms-link-badge.bad { color: var(--red); }
+    .sms-time {
+      font-size: 11px;
+      color: var(--gray-500);
+      text-align: center;
+      padding: 4px 0;
+    }
+    .imessage-input {
+      padding: 10px 16px;
+      border-top: 1px solid var(--gray-200);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .imessage-input-field {
+      flex: 1;
+      background: var(--gray-100);
+      border: 1px solid var(--gray-200);
+      border-radius: 20px;
+      padding: 8px 14px;
+      font-size: 14px;
+      color: var(--gray-500);
+    }
+    .imessage-send {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: var(--blue);
+      color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+
+    /* ─── Social media mock ──────────────────────── */
+    .social-post {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+    .social-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .social-avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: #1B365D;
+      color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .social-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-900);
+    }
+    .social-handle {
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+    .social-verified-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--blue);
+      color: white;
+      font-size: 9px;
+      font-weight: 700;
+      vertical-align: middle;
+      margin-left: 2px;
+    }
+    .social-text {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--gray-900);
+      margin-bottom: 12px;
+    }
+    .social-link-card {
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .social-link-image {
+      height: 160px;
+      background: linear-gradient(135deg, #1B365D 0%, #2A5298 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 32px;
+      font-weight: 700;
+    }
+    .social-link-meta {
+      padding: 12px 14px;
+    }
+    .social-link-domain-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .social-link-domain {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+    .social-link-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-900);
+    }
+    .social-link-desc {
+      font-size: 13px;
+      color: var(--gray-600);
+      margin-top: 2px;
+    }
+    .social-actions {
+      display: flex;
+      gap: 48px;
+      padding: 10px 0;
+      margin-top: 8px;
+    }
+    .social-action {
+      font-size: 13px;
+      color: var(--gray-500);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ─── Channel scene ──────────────────────────── */
+    .channels-row {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      max-width: 900px;
+    }
+    .channel-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--gray-500);
+      font-weight: 600;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .channels-row .phone-frame {
+      width: 250px;
+      border-radius: 24px;
+      border-width: 4px;
+    }
+    .channels-row .phone-frame .imessage-body {
+      min-height: 130px;
+      padding: 10px;
+    }
+    .channels-row .phone-frame .imessage-header {
+      padding: 4px 10px 6px;
+    }
+    .channels-row .phone-frame .phone-status-bar {
+      padding: 4px 14px;
+      font-size: 10px;
+    }
+    .channels-row .mock-window {
+      max-width: 280px;
+    }
+
+    /* ─── Responsive ──────────────────────────────── */
+    @media (max-width: 768px) {
+      .title-text { font-size: 32px; }
+      .mock-window { max-width: 100%; }
+      .final-grid { grid-template-columns: 1fr; }
+      .scene { padding: 20px; }
+      .channels-row { flex-direction: column; align-items: center; }
+      .phone-frame { width: 320px !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="stage">
+
+  <!-- Scene 0: Title -->
+  <div class="scene active" id="scene0">
+    <div class="title-text anim-fade-up anim-d1">
+      The end-user experience of<br><span class="accent">Verified Links</span>
+    </div>
+    <div class="title-sub anim-fade-up anim-d2">
+      From link creation to phishing detection — what a real person sees when every link is cryptographically signed.
+    </div>
+  </div>
+
+  <!-- Scene 1: Agent creates a link -->
+  <div class="scene" id="scene1">
+    <div class="scene-label"><span>Scene 1</span> &mdash; The AI Agent Creates a Link</div>
+    <div class="mock-window anim-fade-up anim-d1">
+      <div class="mock-titlebar">
+        <div class="mock-dot red"></div>
+        <div class="mock-dot yellow"></div>
+        <div class="mock-dot green"></div>
+        <div class="mock-titlebar-text">Meridian Financial &mdash; AI Agent Dashboard</div>
+      </div>
+      <div class="agent-body">
+        <div class="agent-row anim-fade-up anim-d2">
+          <div class="agent-avatar brand">MF</div>
+          <div class="agent-bubble">
+            Distribute our Q1 2026 earnings report to investors. The report is at <code>meridianfinancial.com/q1-earnings-report</code>
+          </div>
+        </div>
+        <div class="agent-row anim-fade-up anim-d3">
+          <div class="agent-avatar ai">AI</div>
+          <div class="agent-bubble ai-bubble">
+            Creating a verified short link for distribution. Signing with your registered brand key...
+            <div class="signing-anim" id="signingAnim">
+              <div class="sig-line" id="sig1"><span class="key">PAYLOAD</span> <span class="val">{"url":"meridianfinancial.com/q1-earnings-report", "brand":"Meridian Financial"}</span></div>
+              <div class="sig-line" id="sig2"><span class="key">SIGNING</span> <span class="val">Ed25519 with brand secret key...</span></div>
+              <div class="sig-line" id="sig3"><span class="key">SIGNATURE</span> <span class="sig">k7xR2mNvQ8p...Yjd4wF+LnA==</span></div>
+              <div class="sig-line" id="sig4"><span class="key">LINK</span> <span class="sig">bit.ly/mf-q1-26</span> <span class="val">✓ signed &amp; registered</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption anim-fade-up anim-d4">
+      <h2>The agent signs every link at creation</h2>
+      <p>The brand's registered key produces a unique signature. It's stored in Bitly's registry alongside the link.</p>
+    </div>
+  </div>
+
+  <!-- Scene 2: Email arrives (legitimate) -->
+  <div class="scene" id="scene2">
+    <div class="scene-label"><span>Scene 2</span> &mdash; The Investor's Inbox</div>
+    <div class="mock-window anim-fade-up anim-d1" style="max-width: 780px">
+      <div class="mock-titlebar">
+        <div class="mock-dot red"></div>
+        <div class="mock-dot yellow"></div>
+        <div class="mock-dot green"></div>
+        <div class="mock-titlebar-text">Mail</div>
+      </div>
+      <div class="email-body">
+        <div class="email-sidebar">
+          <div class="email-nav">
+            <div class="email-nav-icon active-icon"></div>
+            <div class="email-nav-icon"></div>
+            <div class="email-nav-icon"></div>
+          </div>
+          <div class="email-content">
+            <div class="email-header-bar">
+              <div class="email-search">Search mail</div>
+            </div>
+            <div class="email-list">
+              <div class="email-item unread anim-fade-up anim-d2">
+                <div class="email-sender-avatar">MF</div>
+                <div class="email-preview">
+                  <div class="email-preview-top">
+                    <span class="email-sender-name">Meridian Financial</span>
+                    <span class="v-badge verified">&#x2713; Verified</span>
+                  </div>
+                  <div class="email-subject">Your Q1 2026 Earnings Report is ready</div>
+                </div>
+                <div class="email-time">10:42 AM</div>
+              </div>
+              <div class="email-item">
+                <div class="email-sender-avatar" style="background: #666">JD</div>
+                <div class="email-preview">
+                  <div class="email-preview-top">
+                    <span class="email-sender-name">Jane Davis</span>
+                  </div>
+                  <div class="email-subject">Re: Meeting next week</div>
+                </div>
+                <div class="email-time">9:15 AM</div>
+              </div>
+              <div class="email-item">
+                <div class="email-sender-avatar" style="background: #888">NL</div>
+                <div class="email-preview">
+                  <div class="email-preview-top">
+                    <span class="email-sender-name">Newsletter</span>
+                  </div>
+                  <div class="email-subject">Weekly market update</div>
+                </div>
+                <div class="email-time">Yesterday</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption anim-fade-up anim-d3">
+      <h2>The link arrives with a verification badge</h2>
+      <p>Before the investor even opens the email, they can see Bitly has verified the link inside is authentic.</p>
+    </div>
+  </div>
+
+  <!-- Scene 3: Email opened — verified -->
+  <div class="scene" id="scene3">
+    <div class="scene-label"><span>Scene 3</span> &mdash; One Click to Verify</div>
+    <div class="mock-window anim-fade-up anim-d1" style="max-width: 780px">
+      <div class="mock-titlebar">
+        <div class="mock-dot red"></div>
+        <div class="mock-dot yellow"></div>
+        <div class="mock-dot green"></div>
+        <div class="mock-titlebar-text">Mail — Your Q1 2026 Earnings Report is ready</div>
+      </div>
+      <div class="email-detail">
+        <div class="email-detail-header anim-fade-up anim-d2">
+          <div class="email-detail-avatar">MF</div>
+          <div>
+            <div class="email-detail-from">Meridian Financial <span class="v-badge verified">&#x2713; Verified Sender</span></div>
+            <div class="email-detail-addr">investor-relations@meridianfinancial.com</div>
+          </div>
+        </div>
+        <div class="email-detail-subject anim-fade-up anim-d2">Your Q1 2026 Earnings Report is ready</div>
+        <div class="email-detail-body">
+          <p class="anim-fade-up anim-d3">Dear investor,</p>
+          <p class="anim-fade-up anim-d3">We're pleased to share our Q1 2026 earnings results. Revenue grew 18% year-over-year to $2.4B, driven by strong performance across all segments.</p>
+          <p class="anim-fade-up anim-d4">View the full report:</p>
+          <div style="position:relative;display:inline-block" class="anim-fade-up anim-d5">
+            <div class="verified-link" id="goodLink" onclick="togglePopup('goodPopup')">
+              <span class="shield">&#x1F6E1;</span>
+              bit.ly/mf-q1-26
+              <span class="v-badge verified">&#x2713; Verified</span>
+            </div>
+            <div class="verify-popup" id="goodPopup">
+              <h4 class="valid">&#x1F6E1; Verified by Bitly</h4>
+              <div class="vp-row">
+                <span class="vp-label">Brand</span>
+                <span class="vp-value">Meridian Financial <span class="vp-check">&#x2713;</span></span>
+              </div>
+              <div class="vp-row">
+                <span class="vp-label">Domain</span>
+                <span class="vp-value">meridianfinancial.com <span class="vp-check">&#x2713;</span></span>
+              </div>
+              <div class="vp-row">
+                <span class="vp-label">Signed</span>
+                <span class="vp-value">Mar 3, 2026 10:41 AM <span class="vp-check">&#x2713;</span></span>
+              </div>
+              <div class="vp-row">
+                <span class="vp-label">Signature</span>
+                <span class="vp-value vp-check">Valid &#x2713;</span>
+              </div>
+              <div class="vp-sig">Ed25519: k7xR2mNvQ8pL3...Yjd4wF+LnA==</div>
+            </div>
+          </div>
+          <p class="anim-fade-up anim-d6" style="margin-top: 16px; font-size: 13px; color: var(--gray-500);">
+            Best regards,<br>Meridian Financial Investor Relations
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="caption anim-fade-up anim-d6">
+      <h2>Click the badge to see full verification</h2>
+      <p>The cryptographic signature is checked against Meridian's public key in real time. Every field verified.</p>
+    </div>
+  </div>
+
+  <!-- Scene 4: Phishing email arrives -->
+  <div class="scene" id="scene4">
+    <div class="scene-label"><span>Scene 4</span> &mdash; Meanwhile, a Phishing Attempt</div>
+    <div class="mock-window anim-fade-up anim-d1" style="max-width: 780px">
+      <div class="mock-titlebar">
+        <div class="mock-dot red"></div>
+        <div class="mock-dot yellow"></div>
+        <div class="mock-dot green"></div>
+        <div class="mock-titlebar-text">Mail</div>
+      </div>
+      <div class="email-body">
+        <div class="email-sidebar">
+          <div class="email-nav">
+            <div class="email-nav-icon active-icon"></div>
+            <div class="email-nav-icon"></div>
+            <div class="email-nav-icon"></div>
+          </div>
+          <div class="email-content">
+            <div class="email-header-bar">
+              <div class="email-search">Search mail</div>
+            </div>
+            <div class="email-list">
+              <div class="email-item unread anim-fade-up anim-d2">
+                <div class="email-sender-avatar">MF</div>
+                <div class="email-preview">
+                  <div class="email-preview-top">
+                    <span class="email-sender-name">Meridian Financial</span>
+                    <span class="v-badge verified">&#x2713; Verified</span>
+                  </div>
+                  <div class="email-subject">Your Q1 2026 Earnings Report is ready</div>
+                </div>
+                <div class="email-time">10:42 AM</div>
+              </div>
+              <div class="email-item phishing anim-fade-up anim-d3" style="animation-delay: 0.8s !important">
+                <div class="email-sender-avatar fake">MF</div>
+                <div class="email-preview">
+                  <div class="email-preview-top">
+                    <span class="email-sender-name">Meridian Financial</span>
+                    <span class="v-badge unverified">&#x2717; Unverified</span>
+                  </div>
+                  <div class="email-subject">URGENT: Verify your account to view earnings report</div>
+                </div>
+                <div class="email-time">11:03 AM</div>
+              </div>
+              <div class="email-item">
+                <div class="email-sender-avatar" style="background: #666">JD</div>
+                <div class="email-preview">
+                  <div class="email-preview-top">
+                    <span class="email-sender-name">Jane Davis</span>
+                  </div>
+                  <div class="email-subject">Re: Meeting next week</div>
+                </div>
+                <div class="email-time">9:15 AM</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption anim-fade-up anim-d4">
+      <h2>The phishing email can't fake the badge</h2>
+      <p>An attacker spoofs the sender name, but the link inside has no valid signature. The difference is visible instantly.</p>
+    </div>
+  </div>
+
+  <!-- Scene 5: Phishing email opened -->
+  <div class="scene" id="scene5">
+    <div class="scene-label"><span>Scene 5</span> &mdash; Caught</div>
+    <div class="mock-window anim-fade-up anim-d1" style="max-width: 780px">
+      <div class="mock-titlebar">
+        <div class="mock-dot red"></div>
+        <div class="mock-dot yellow"></div>
+        <div class="mock-dot green"></div>
+        <div class="mock-titlebar-text">Mail — URGENT: Verify your account to view earnings report</div>
+      </div>
+      <div class="email-detail">
+        <div class="warning-banner anim-fade-up anim-d2">
+          <span class="warn-icon">&#x26A0;</span>
+          <div>
+            <strong>This link could not be verified</strong>
+            The link in this email does not carry a valid cryptographic signature from Meridian Financial. It may be a phishing attempt.
+          </div>
+        </div>
+        <div class="email-detail-header anim-fade-up anim-d3">
+          <div class="email-detail-avatar fake">MF</div>
+          <div>
+            <div class="email-detail-from">Meridian Financial <span class="v-badge unverified">&#x2717; Unverified</span></div>
+            <div class="email-detail-addr">support@meridian-financial-secure.com</div>
+          </div>
+        </div>
+        <div class="email-detail-subject anim-fade-up anim-d3">URGENT: Verify your account to view earnings report</div>
+        <div class="email-detail-body">
+          <p class="anim-fade-up anim-d4">Dear valued customer,</p>
+          <p class="anim-fade-up anim-d4">To access your Q1 earnings report, please verify your identity by clicking the secure link below. Your account access will be suspended if not verified within 24 hours.</p>
+          <div style="position:relative;display:inline-block" class="anim-fade-up anim-d5">
+            <div class="unverified-link" id="badLink" onclick="togglePopup('badPopup')">
+              <span class="shield">&#x26A0;</span>
+              bit.ly/mf-q1-report
+              <span class="v-badge unverified">&#x2717; Unverified</span>
+            </div>
+            <div class="verify-popup" id="badPopup">
+              <h4 class="invalid">&#x26A0; Verification Failed</h4>
+              <div class="vp-row">
+                <span class="vp-label">Brand</span>
+                <span class="vp-value vp-fail">Not registered &#x2717;</span>
+              </div>
+              <div class="vp-row">
+                <span class="vp-label">Domain</span>
+                <span class="vp-value vp-fail">meridian-financial-secure.com &#x2717;</span>
+              </div>
+              <div class="vp-row">
+                <span class="vp-label">Signature</span>
+                <span class="vp-value vp-fail">Missing &#x2717;</span>
+              </div>
+              <div class="vp-sig" style="background: var(--red-bg); color: var(--red);">No valid Ed25519 signature found. This link was not created by an authorized agent.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption anim-fade-up anim-d6">
+      <h2>No signature, no trust</h2>
+      <p>Without the brand's secret key, the attacker can't produce a valid signature. The phishing link is exposed before anyone clicks it.</p>
+    </div>
+  </div>
+
+  <!-- Scene 6: SMS / iMessage -->
+  <div class="scene" id="scene6">
+    <div class="scene-label"><span>Scene 6</span> &mdash; Verified in a Text Message</div>
+    <div class="phone-frame anim-fade-up anim-d1">
+      <div class="phone-status-bar">
+        <span>9:41</span>
+        <div class="phone-notch"></div>
+        <div class="phone-status-icons">&#x1F4F6; 100%</div>
+      </div>
+      <div class="imessage-header">
+        <div class="imessage-back">&#x2039;</div>
+        <div class="imessage-contact">
+          <div class="imessage-contact-name">Meridian Financial</div>
+          <div class="imessage-contact-sub">Business Message</div>
+        </div>
+        <div style="width: 22px"></div>
+      </div>
+      <div class="imessage-body">
+        <div class="sms-time anim-fade-up anim-d2">Today 10:42 AM</div>
+        <div class="sms-bubble incoming anim-fade-up anim-d3">
+          Your Q1 2026 earnings report is now available. View it here:
+          <div class="sms-link-card">
+            <div class="sms-link-preview">
+              <div class="sms-link-domain">bit.ly</div>
+              <div class="sms-link-title">Q1 2026 Earnings Report</div>
+              <div class="sms-link-badge good">&#x1F6E1; Verified &mdash; Meridian Financial &#x2713;</div>
+            </div>
+          </div>
+        </div>
+        <div class="sms-time anim-fade-up anim-d5" style="animation-delay: 1.4s !important">Today 11:15 AM</div>
+        <div class="sms-bubble incoming anim-fade-up anim-d6" style="animation-delay: 1.6s !important; background: var(--red-bg); border-bottom-left-radius: 4px;">
+          URGENT: Your Meridian account needs verification. Click now:
+          <div class="sms-link-card" style="border-color: var(--red-border)">
+            <div class="sms-link-preview">
+              <div class="sms-link-domain" style="color: var(--red)">bit.ly</div>
+              <div class="sms-link-title">Account Verification</div>
+              <div class="sms-link-badge bad">&#x26A0; Unverified &mdash; Unknown sender &#x2717;</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="imessage-input">
+        <div class="imessage-input-field">iMessage</div>
+        <div class="imessage-send">&#x2191;</div>
+      </div>
+    </div>
+    <div class="caption anim-fade-up anim-d7">
+      <h2>SMS phishing, solved</h2>
+      <p>Link previews in text messages show the verification badge inline. Legitimate texts from the brand are instantly distinguishable from smishing attempts.</p>
+    </div>
+  </div>
+
+  <!-- Scene 7: Social Media -->
+  <div class="scene" id="scene7">
+    <div class="scene-label"><span>Scene 7</span> &mdash; Verified on Social Media</div>
+    <div class="mock-window anim-fade-up anim-d1" style="max-width: 540px">
+      <div class="mock-titlebar">
+        <div class="mock-dot red"></div>
+        <div class="mock-dot yellow"></div>
+        <div class="mock-dot green"></div>
+        <div class="mock-titlebar-text">Social Feed</div>
+      </div>
+      <div class="social-post anim-fade-up anim-d2" style="padding: 14px 16px">
+        <div class="social-header" style="margin-bottom: 6px">
+          <div class="social-avatar">MF</div>
+          <div>
+            <div class="social-name">Meridian Financial <span class="social-verified-icon">&#x2713;</span></div>
+            <div class="social-handle">@MeridianFinancial &middot; 2h</div>
+          </div>
+        </div>
+        <div class="social-text" style="margin-bottom: 8px; font-size: 14px">
+          18% YoY revenue increase in Q1 2026. Full earnings report: &#x1F4C8;
+        </div>
+        <div class="social-link-card anim-fade-up anim-d3">
+          <div class="social-link-meta">
+            <div class="social-link-domain-row">
+              <span class="social-link-domain">bit.ly/mf-q1-26</span>
+              <span class="v-badge verified">&#x1F6E1; Verified Link</span>
+            </div>
+            <div class="social-link-title">Q1 2026 Earnings Report &mdash; Meridian Financial</div>
+          </div>
+        </div>
+        <div class="social-actions anim-fade-up anim-d4" style="padding-top:8px">
+          <div class="social-action">&#x1F4AC; 47</div>
+          <div class="social-action">&#x1F504; 312</div>
+          <div class="social-action">&#x2764; 1.2K</div>
+          <div class="social-action">&#x1F4CA; 45K</div>
+        </div>
+      </div>
+      <div class="social-post anim-fade-up anim-d5" style="background: var(--red-bg); border-bottom: none; padding: 14px 16px">
+        <div class="social-header" style="margin-bottom: 6px">
+          <div class="social-avatar" style="background: #5C3D1E">MF</div>
+          <div>
+            <div class="social-name">Meridian Financial</div>
+            <div class="social-handle">@Meridian_Financial &middot; 1h</div>
+          </div>
+        </div>
+        <div class="social-text" style="margin-bottom: 8px; font-size: 14px">
+          &#x1F6A8; URGENT: Verify your Meridian account to avoid suspension:
+        </div>
+        <div class="social-link-card" style="border-color: var(--red-border)">
+          <div class="social-link-meta">
+            <div class="social-link-domain-row">
+              <span class="social-link-domain">bit.ly/mf-verify-now</span>
+              <span class="v-badge unverified">&#x26A0; Unverified</span>
+            </div>
+            <div class="social-link-title" style="color: var(--red)">No valid signature from Meridian Financial</div>
+          </div>
+        </div>
+        <div class="social-actions" style="padding-top:8px">
+          <div class="social-action">&#x1F4AC; 3</div>
+          <div class="social-action">&#x1F504; 0</div>
+          <div class="social-action">&#x2764; 2</div>
+          <div class="social-action" style="color: var(--red)">&#x26A0; Reported</div>
+        </div>
+      </div>
+    </div>
+    <div class="caption anim-fade-up anim-d6">
+      <h2>Brand impersonation, exposed in the feed</h2>
+      <p>On social platforms, the link card itself shows verification status. The real Meridian post is trusted. The impersonator's post is flagged before anyone clicks.</p>
+    </div>
+  </div>
+
+  <!-- Scene 8: All channels -->
+  <div class="scene" id="scene8">
+    <div class="scene-label"><span>Scene 8</span> &mdash; One Signature, Every Channel</div>
+    <div class="channels-row">
+      <div class="anim-fade-up anim-d1">
+        <div class="channel-label">Email</div>
+        <div class="mock-window" style="max-width: 280px">
+          <div class="mock-titlebar" style="padding: 8px 12px">
+            <div class="mock-dot red" style="width:8px;height:8px"></div>
+            <div class="mock-dot yellow" style="width:8px;height:8px"></div>
+            <div class="mock-dot green" style="width:8px;height:8px"></div>
+            <div class="mock-titlebar-text" style="font-size:10px">Mail</div>
+          </div>
+          <div style="padding: 14px">
+            <div style="font-size:12px; font-weight:600; color:var(--gray-900); margin-bottom:4px">Meridian Financial <span class="v-badge verified" style="font-size:8px">&#x2713;</span></div>
+            <div style="font-size:11px; color:var(--gray-600); margin-bottom:10px">Your Q1 earnings report...</div>
+            <div class="verified-link" style="font-size:11px; padding:6px 10px; gap: 4px">
+              <span class="shield" style="font-size:12px">&#x1F6E1;</span>
+              bit.ly/mf-q1-26
+              <span class="v-badge verified" style="font-size:8px">&#x2713;</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="anim-fade-up anim-d2">
+        <div class="channel-label">SMS</div>
+        <div class="phone-frame" style="width: 260px; border-radius: 24px; border-width: 4px">
+          <div class="phone-status-bar" style="padding: 6px 16px; font-size:10px">
+            <span>9:41</span>
+            <span style="font-size:9px; color:var(--gray-500)">&#x1F4F6;</span>
+          </div>
+          <div class="imessage-header" style="padding: 6px 12px 8px">
+            <div class="imessage-contact" style="font-size:12px">
+              <div class="imessage-contact-name" style="font-size:12px">Meridian Financial</div>
+            </div>
+          </div>
+          <div class="imessage-body" style="min-height: 140px; padding: 12px">
+            <div class="sms-bubble incoming" style="font-size:12px; max-width: 220px">
+              Your Q1 report is ready
+              <div class="sms-link-card">
+                <div class="sms-link-preview" style="padding:8px">
+                  <div class="sms-link-domain" style="font-size:9px">bit.ly</div>
+                  <div class="sms-link-title" style="font-size:11px">Q1 Earnings Report</div>
+                  <div class="sms-link-badge good" style="font-size:9px">&#x1F6E1; Verified &#x2713;</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="anim-fade-up anim-d3">
+        <div class="channel-label">Social</div>
+        <div class="mock-window" style="max-width: 280px">
+          <div class="mock-titlebar" style="padding: 8px 12px">
+            <div class="mock-dot red" style="width:8px;height:8px"></div>
+            <div class="mock-dot yellow" style="width:8px;height:8px"></div>
+            <div class="mock-dot green" style="width:8px;height:8px"></div>
+            <div class="mock-titlebar-text" style="font-size:10px">Social</div>
+          </div>
+          <div style="padding: 14px">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px">
+              <div class="social-avatar" style="width:28px;height:28px;font-size:10px">MF</div>
+              <div>
+                <div style="font-size:11px;font-weight:600;color:var(--gray-900)">Meridian Financial <span class="social-verified-icon" style="width:12px;height:12px;font-size:7px">&#x2713;</span></div>
+                <div style="font-size:10px;color:var(--gray-500)">@MeridianFinancial</div>
+              </div>
+            </div>
+            <div style="font-size:11px; color:var(--gray-700); margin-bottom:8px">Q1 2026 results: 18% YoY growth &#x1F4C8;</div>
+            <div class="social-link-card">
+              <div class="social-link-meta" style="padding:8px 10px">
+                <div class="social-link-domain-row" style="gap:4px; margin-bottom:2px">
+                  <span class="social-link-domain" style="font-size:10px">bit.ly/mf-q1-26</span>
+                  <span class="v-badge verified" style="font-size:8px">&#x1F6E1; Verified</span>
+                </div>
+                <div class="social-link-title" style="font-size:11px">Q1 Earnings Report</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption anim-fade-up anim-d4">
+      <h2>Same signature. Every surface.</h2>
+      <p>One registration, one key. The verification badge shows up wherever the link appears — email, SMS, social, or any future channel where agents distribute content.</p>
+    </div>
+  </div>
+
+  <!-- Scene 9: Summary -->
+  <div class="scene" id="scene9">
+    <div class="title-text anim-fade-up anim-d1" style="font-size: 36px;">
+      The difference between <span class="accent">looks like</span> and <span class="accent">provably is</span>
+    </div>
+    <div class="final-grid">
+      <div class="final-card anim-fade-up anim-d2">
+        <div class="fc-icon">&#x1F511;</div>
+        <h3>Register once</h3>
+        <p>Brand registers a key with Bitly. Takes minutes. Every agent they authorize uses this key to sign links.</p>
+      </div>
+      <div class="final-card anim-fade-up anim-d3">
+        <div class="fc-icon">&#x1F6E1;</div>
+        <h3>Sign every link</h3>
+        <p>Ed25519 signatures are computed at creation. Invisible to the workflow, impossible to forge.</p>
+      </div>
+      <div class="final-card anim-fade-up anim-d4">
+        <div class="fc-icon">&#x2705;</div>
+        <h3>Verify anywhere</h3>
+        <p>Public API. Any email client, browser, or AI agent can check authenticity in milliseconds.</p>
+      </div>
+    </div>
+    <div class="title-sub anim-fade-up anim-d5" style="margin-top: 32px">
+      <a href="index.html" style="color: var(--orange); text-decoration: none; font-weight: 600;">Try the technical prototype &rarr;</a>
+    </div>
+  </div>
+
+</div>
+
+<!-- Navigation -->
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="prevScene()">&#x2190; Back</button>
+  <div class="nav-dots" id="navDots"></div>
+  <button class="nav-btn primary" id="nextBtn" onclick="nextScene()">Next &#x2192;</button>
+</div>
+
+<script>
+  const totalScenes = 10;
+  let current = 0;
+
+  // Build dots
+  const dotsEl = document.getElementById('navDots');
+  for (let i = 0; i < totalScenes; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    dot.onclick = () => goToScene(i);
+    dotsEl.appendChild(dot);
+  }
+
+  function goToScene(n) {
+    if (n < 0 || n >= totalScenes) return;
+    document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+    document.getElementById('scene' + n).classList.add('active');
+
+    document.querySelectorAll('.nav-dot').forEach((d, i) => {
+      d.className = 'nav-dot';
+      if (i === n) d.classList.add('active');
+      else if (i < n) d.classList.add('visited');
+    });
+
+    current = n;
+    document.getElementById('prevBtn').style.visibility = n === 0 ? 'hidden' : 'visible';
+    document.getElementById('nextBtn').textContent = n === totalScenes - 1 ? 'Restart ↻' : 'Next →';
+
+    // Trigger scene-specific animations
+    if (n === 1) triggerSigning();
+    if (n === 3) triggerPopup('goodPopup', 2000);
+    if (n === 5) triggerPopup('badPopup', 1800);
+  }
+
+  function nextScene() {
+    if (current === totalScenes - 1) goToScene(0);
+    else goToScene(current + 1);
+  }
+
+  function prevScene() {
+    goToScene(current - 1);
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextScene(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); prevScene(); }
+  });
+
+  // Scene-specific animations
+  function triggerSigning() {
+    const lines = ['sig1', 'sig2', 'sig3', 'sig4'];
+    lines.forEach(id => document.getElementById(id).classList.remove('show'));
+    lines.forEach((id, i) => {
+      setTimeout(() => document.getElementById(id).classList.add('show'), 800 + i * 500);
+    });
+  }
+
+  function togglePopup(id) {
+    const el = document.getElementById(id);
+    el.classList.toggle('show');
+  }
+
+  function triggerPopup(id, delay) {
+    const el = document.getElementById(id);
+    el.classList.remove('show');
+    setTimeout(() => el.classList.add('show'), delay);
+  }
+
+  // Init
+  goToScene(0);
+</script>
+
+</body>
+</html>
